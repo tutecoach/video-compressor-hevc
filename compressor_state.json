@@ -1,0 +1,65 @@
+{
+  "updated_at": 1786915049.1266592,
+  "completed": [
+    "Originales\\2020-04-28 12.43.06-1.mp4",
+    "Originales\\2020-04-28 13.15.23-004.mp4",
+    "Originales\\2020-04-28 13.27.26-1.mp4",
+    "Originales\\GH012295.MP4"
+  ],
+  "skipped": [
+    "HERO 6 BLACK 1\\GH012294-004.MP4",
+    "HERO 6 BLACK 1\\GH012295-003.MP4",
+    "HERO 6 BLACK 1\\GH012372-005.MP4",
+    "HERO 6 BLACK 1\\GH012392-006.MP4",
+    "HERO 6 BLACK 1\\GH012393-001.MP4",
+    "HERO 6 BLACK 1\\GH012394.MP4",
+    "HERO 6 BLACK 1\\GH022392.MP4"
+  ],
+  "failed": {},
+  "results": {
+    "HERO 6 BLACK 1\\GH012294-004.MP4": {
+      "compressed_size": null,
+      "original_size": 331195909
+    },
+    "HERO 6 BLACK 1\\GH012295-003.MP4": {
+      "compressed_size": null,
+      "original_size": 243529363
+    },
+    "HERO 6 BLACK 1\\GH012372-005.MP4": {
+      "compressed_size": null,
+      "original_size": 427974867
+    },
+    "HERO 6 BLACK 1\\GH012392-006.MP4": {
+      "compressed_size": null,
+      "original_size": 236935666
+    },
+    "HERO 6 BLACK 1\\GH012393-001.MP4": {
+      "compressed_size": null,
+      "original_size": 370759974
+    },
+    "HERO 6 BLACK 1\\GH012394.MP4": {
+      "compressed_size": null,
+      "original_size": 60175902
+    },
+    "HERO 6 BLACK 1\\GH022392.MP4": {
+      "compressed_size": null,
+      "original_size": 33752941
+    },
+    "Originales\\2020-04-28 12.43.06-1.mp4": {
+      "compressed_size": 52751634,
+      "original_size": 1106115983
+    },
+    "Originales\\2020-04-28 13.15.23-004.mp4": {
+      "compressed_size": 294237730,
+      "original_size": 3806292281
+    },
+    "Originales\\2020-04-28 13.27.26-1.mp4": {
+      "compressed_size": 31936409,
+      "original_size": 31936409
+    },
+    "Originales\\GH012295.MP4": {
+      "compressed_size": 292219046,
+      "original_size": 292219046
+    }
+  }
+}
