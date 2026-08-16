@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Optimizer v2.0 - Dashboard</title>
+  <style>
+    :root {
+      --bg-canvas: #0E1114;
+      --bg-card: #161B22;
+      --bg-card-hover: #1D232C;
+      --bg-subtle: #212833;
+      --border-subtle: #2D3748;
+      --border-strong: #4A5568;
+
+      --amber-main: #E8A33D;
+      --amber-hover: #F59E0B;
+      --amber-dim: rgba(232, 163, 61, 0.15);
+
+      --teal-main: #2DD4BF;
+      --teal-dim: rgba(45, 212, 191, 0.15);
+
+      --success-text: #34D399;
+      --success-bg: rgba(52, 211, 153, 0.12);
+      
+      --danger-text: #F87171;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+
+      --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Navigation / Scoreboard Header */
+    header {
+      background: #14181F;
+      border-bottom: 2px solid var(--border-subtle);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand-plate {
+      background: var(--amber-main);
+      color: #0E1114;
+      font-weight: 900;
+      font-size: 1.1rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: 4px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      box-shadow: 0 0 12px rgba(232, 163, 61, 0.35);
+    }
+
+    .brand-title h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #FFFFFF;
+    }
+
+    .brand-title p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.55rem 1.1rem;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s ease-in-out;
+    }
+
+    .btn-primary {
+      background-color: var(--amber-main);
+      color: #0E1114;
+      border-color: var(--amber-main);
+    }
+    .btn-primary:hover {
+      background-color: var(--amber-hover);
+      box-shadow: 0 0 10px rgba(232, 163, 61, 0.4);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      border-color: var(--border-subtle);
+    }
+    .btn-secondary:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-danger {
+      background-color: var(--danger-bg);
+      color: var(--danger-text);
+      border-color: rgba(248, 113, 113, 0.3);
+    }
+    .btn-danger:hover {
+      background-color: rgba(248, 113, 113, 0.25);
+    }
+
+    .btn-teal {
+      background-color: var(--teal-dim);
+      color: var(--teal-main);
+      border-color: rgba(45, 212, 191, 0.3);
+    }
+    .btn-teal:hover {
+      background-color: rgba(45, 212, 191, 0.25);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 1.5rem 2rem;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 1.2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--border-subtle);
+    }
+
+    .kpi-card.amber::before { background: var(--amber-main); }
+    .kpi-card.teal::before { background: var(--teal-main); }
+    .kpi-card.green::before { background: var(--success-text); }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      margin-top: 0.25rem;
+    }
+
+    /* Hero / Active File Box */
+    .hero-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .hero-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .hero-title-group h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #FFFFFF;
+      margin-bottom: 0.2rem;
+    }
+
+    .hero-title-group p {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--amber-main);
+      word-break: break-all;
+    }
+
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      padding: 0.4rem 0.8rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--teal-main);
+    }
+
+    /* Segmented & Continuous Progress Bar */
+    .progress-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .progress-track-wrapper {
+      position: relative;
+      width: 100%;
+      height: 26px;
+      background: #0B0E12;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-fill-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #D97706 0%, var(--amber-main) 70%, #FDE047 100%);
+      box-shadow: 0 0 12px rgba(232, 163, 61, 0.45);
+      transition: width 0.25s ease-out;
+      border-radius: 4px;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      padding: 3px;
+      gap: 2px;
+      z-index: 2;
+    }
+
+    .plate-segment {
+      height: 100%;
+      flex: 1;
+      background: rgba(26, 31, 38, 0.4);
+      border-right: 1px solid rgba(0, 0, 0, 0.3);
+      border-radius: 1px;
+      transition: background-color 0.2s;
+    }
+
+    .plate-segment.active {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .progress-stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+    }
+
+    .progress-pct {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--amber-main);
+    }
+
+    /* Metrics Row */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.8rem;
+      background: #0E1114;
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 0.8rem 1rem;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .metric-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Queue Section */
+    .queue-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .queue-toolbar {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .queue-title {
+      font-size: 1rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .search-filter-group {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .input-search {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      color: #FFF;
+      padding: 0.45rem 0.8rem;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      width: 200px;
+    }
+    .input-search:focus {
+      outline: none;
+      border-color: var(--amber-main);
+    }
+
+    .select-status {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      color: #FFF;
+      padding: 0.45rem 0.8rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-family: var(--font-display);
+    }
+    .select-status:focus {
+      outline: none;
+      border-color: var(--amber-main);
+    }
+
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+      max-height: 520px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    th {
+      background: #13171D;
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(45, 55, 72, 0.4);
+      font-family: var(--font-mono);
+      color: var(--text-main);
+    }
+
+    tr:hover td {
+      background-color: var(--bg-card-hover);
+    }
+
+    .badge-status {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-completed { background: var(--success-bg); color: var(--success-text); }
+    .badge-skipped { background: rgba(148, 163, 184, 0.15); color: #94A3B8; }
+    .badge-encoding { background: var(--amber-dim); color: var(--amber-main); }
+    .badge-failed { background: var(--danger-bg); color: var(--danger-text); }
+    .badge-queued { background: rgba(59, 130, 246, 0.12); color: #60A5FA; }
+
+    .btn-preview {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      color: #FFF;
+      padding: 0.25rem 0.6rem;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .btn-preview:hover {
+      background: var(--teal-dim);
+      border-color: var(--teal-main);
+      color: var(--teal-main);
+    }
+
+    /* Video Player Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      width: 100%;
+      max-width: 900px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    }
+
+    .modal-header {
+      background: #14181F;
+      padding: 0.8rem 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-header h3 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #FFF;
+      font-family: var(--font-mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .modal-body {
+      background: #000;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .modal-body video {
+      width: 100%;
+      max-height: 60vh;
+      outline: none;
+    }
+
+    .modal-footer {
+      padding: 0.8rem 1.2rem;
+      display: flex;
+      justify-content: flex-end;
+      background: #14181F;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+      .header-actions {
+        width: 100%;
+      }
+      main {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header>
+    <div class="brand">
+      <div class="brand-plate">HEVC // H.265</div>
+      <div class="brand-title">
+        <h1>Video Compressor v2.0</h1>
+        <p id="system-status-indicator">ESTADO: LISTO PARA INICIAR</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-primary" id="btn-start" onclick="sendControl('start')">▶ Iniciar</button>
+      <button class="btn btn-secondary" id="btn-pause" onclick="sendControl('pause')">⏸ Pausar</button>
+      <button class="btn btn-secondary" id="btn-resume" onclick="sendControl('resume')" style="display:none;">⏯ Reanudar</button>
+      <button class="btn btn-secondary" id="btn-skip" onclick="sendControl('skip')">⏭ Saltar</button>
+      <button class="btn btn-danger" id="btn-stop" onclick="sendControl('stop')">⏹ Detener</button>
+      <button class="btn btn-secondary" id="btn-retry" onclick="sendControl('retry_errors')">↺ Reintentar Errores</button>
+      <button class="btn btn-teal" onclick="exportData('csv')">⤓ Exportar CSV</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- KPIs Row -->
+    <div class="kpi-grid">
+      <div class="kpi-card amber">
+        <div class="kpi-label">Espacio Ahorrado</div>
+        <div class="kpi-value" id="kpi-saved-bytes">0.00 GB</div>
+        <div class="kpi-sub" id="kpi-saved-pct">0.0% de reducción total</div>
+      </div>
+
+      <div class="kpi-card teal">
+        <div class="kpi-label">Tamaño Original vs Actual</div>
+        <div class="kpi-value" id="kpi-sizes">0 GB / 0 GB</div>
+        <div class="kpi-sub" id="kpi-diff-bytes">Diferencia: 0 MB</div>
+      </div>
+
+      <div class="kpi-card green">
+        <div class="kpi-label">Progreso de la Cola</div>
+        <div class="kpi-value" id="kpi-progress-counts">0 / 0</div>
+        <div style="margin-top: 0.6rem; height: 6px; background: #0E1114; border-radius: 3px; overflow: hidden; border: 1px solid var(--border-subtle);">
+          <div id="kpi-queue-bar" style="height: 100%; width: 0%; background: var(--success-text); transition: width 0.3s ease;"></div>
+        </div>
+        <div class="kpi-sub" id="kpi-queue-details" style="margin-top: 0.4rem;">0 completados · 0 errores · 0 omitidos</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Estado del Motor</div>
+        <div class="kpi-value" id="kpi-engine-status" style="font-size:1.35rem;">INACTIVO</div>
+        <div class="kpi-sub" id="kpi-config-summary">CRF 24 · libx265</div>
+      </div>
+    </div>
+
+    <!-- Active File Hero Box -->
+    <div class="hero-card" id="active-file-box">
+      <div class="hero-header">
+        <div class="hero-title-group">
+          <h2>Archivo Activo en Compresión</h2>
+          <p id="active-filename">Ningún archivo en proceso actualmente.</p>
+        </div>
+        <div class="stage-badge" id="active-stage-label">QC: EN ESPERA</div>
+      </div>
+
+      <!-- Segmented & Continuous Progress Bar -->
+      <div class="progress-container">
+        <div class="progress-track-wrapper">
+          <div class="progress-fill-bar" id="progress-fill-bar"></div>
+          <div class="progress-track" id="plate-progress-track">
+            <!-- 40 plate segments generated dynamically -->
+          </div>
+        </div>
+        <div class="progress-stats-row">
+          <span class="progress-pct" id="active-progress-pct">0.0%</span>
+          <span style="color: var(--text-dim); font-family: var(--font-mono);" id="active-eta">ETA: --:--</span>
+        </div>
+      </div>
+
+      <!-- Live Encoding Metrics -->
+      <div class="metrics-bar">
+        <div class="metric-item">
+          <div class="metric-label">Velocidad</div>
+          <div class="metric-val" id="metric-speed">0.00x</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">FPS</div>
+          <div class="metric-val" id="metric-fps">0</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">Bitrate</div>
+          <div class="metric-val" id="metric-bitrate">0 kb/s</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">Duración</div>
+          <div class="metric-val" id="metric-duration">00:00</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">Tamaño Original</div>
+          <div class="metric-val" id="metric-orig-size">0 MB</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Queue Table -->
+    <div class="queue-card">
+      <div class="queue-toolbar">
+        <div class="queue-title">Cola de Archivos de Video</div>
+        <div class="search-filter-group">
+          <input type="text" class="input-search" id="table-search" placeholder="Buscar por nombre..." oninput="renderTable()">
+          <select class="select-status" id="table-filter" onchange="renderTable()">
+            <option value="all">Todos los estados</option>
+            <option value="queued">En cola</option>
+            <option value="encoding">Codificando</option>
+            <option value="completed">Completados</option>
+            <option value="skipped">Omitidos</option>
+            <option value="failed">Errores</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 50px;">#</th>
+              <th>Archivo</th>
+              <th>Ruta Relativa</th>
+              <th>Códec</th>
+              <th>Duración</th>
+              <th>Original</th>
+              <th>Comprimido</th>
+              <th>Ahorro</th>
+              <th>Estado</th>
+              <th style="text-align: right;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="queue-table-body">
+            <tr>
+              <td colspan="10" style="text-align: center; color: var(--text-dim); padding: 2rem;">Cargando archivos...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Video Preview Modal -->
+  <div class="modal-backdrop" id="video-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-video-title">Vista Previa</h3>
+        <button class="btn btn-secondary" onclick="closeModal()" style="padding: 0.2rem 0.6rem;">✕</button>
+      </div>
+      <div class="modal-body">
+        <video id="modal-video-player" controls autoplay playsinline></video>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Initialize 40 Segmented Plates for Progress Bar
+    const NUM_SEGMENTS = 40;
+    const track = document.getElementById("plate-progress-track");
+    track.innerHTML = "";
+    for (let i = 0; i < NUM_SEGMENTS; i++) {
+      const seg = document.createElement("div");
+      seg.className = "plate-segment";
+      seg.id = `seg-${i}`;
+      track.appendChild(seg);
+    }
+
+    let globalState = null;
+
+    function formatBytes(bytes) {
+      if (bytes === null || bytes === undefined) return "--";
+      const b = Number(bytes);
+      if (isNaN(b) || b === 0) return "0.00 B";
+      const units = ["B", "KB", "MB", "GB", "TB"];
+      let i = 0;
+      let val = b;
+      while (val >= 1024 && i < units.length - 1) {
+        val /= 1024;
+        i++;
+      }
+      return val.toFixed(2) + " " + units[i];
+    }
+
+    function formatDuration(sec) {
+      if (!sec) return "00:00";
+      const s = Math.floor(sec);
+      const m = Math.floor(s / 60);
+      const remS = s % 60;
+      const h = Math.floor(m / 60);
+      const remM = m % 60;
+      if (h > 0) {
+        return `${String(h).padStart(2,'0')}:${String(remM).padStart(2,'0')}:${String(remS).padStart(2,'0')}`;
+      }
+      return `${String(remM).padStart(2,'0')}:${String(remS).padStart(2,'0')}`;
+    }
+
+    function updatePlateProgress(pct) {
+      const fillBar = document.getElementById("progress-fill-bar");
+      if (fillBar) {
+        fillBar.style.width = `${pct}%`;
+      }
+      const activeCount = Math.floor((pct / 100.0) * NUM_SEGMENTS);
+      for (let i = 0; i < NUM_SEGMENTS; i++) {
+        const seg = document.getElementById(`seg-${i}`);
+        if (seg) {
+          if (i < activeCount) {
+            seg.className = "plate-segment active";
+          } else {
+            seg.className = "plate-segment";
+          }
+        }
+      }
+    }
+
+    function renderDashboard(state) {
+      if (!state) return;
+      globalState = state;
+      const kpis = state.kpis || {};
+      const status = state.status || "idle";
+
+      // Status indicator
+      const lbl = state.status_label || status;
+      document.getElementById("system-status-indicator").textContent = `ESTADO: ${lbl.toUpperCase()}`;
+      document.getElementById("kpi-engine-status").textContent = status.toUpperCase();
+
+      // Controls visibility
+      const btnStart = document.getElementById("btn-start");
+      const btnPause = document.getElementById("btn-pause");
+      const btnResume = document.getElementById("btn-resume");
+
+      if (status === "running") {
+        btnStart.style.display = "none";
+        btnPause.style.display = "inline-flex";
+        btnResume.style.display = "none";
+      } else if (status === "paused") {
+        btnStart.style.display = "none";
+        btnPause.style.display = "none";
+        btnResume.style.display = "inline-flex";
+      } else {
+        btnStart.style.display = "inline-flex";
+        btnPause.style.display = "none";
+        btnResume.style.display = "none";
+      }
+
+      // KPI Card 1: Saved
+      document.getElementById("kpi-saved-bytes").textContent = formatBytes(kpis.total_saved_bytes);
+      document.getElementById("kpi-saved-pct").textContent = `${kpis.saved_percent || 0.0}% de reducción total`;
+
+      // KPI Card 2: Sizes
+      document.getElementById("kpi-sizes").textContent = `${formatBytes(kpis.total_current_bytes)} / ${formatBytes(kpis.total_original_bytes)}`;
+      document.getElementById("kpi-diff-bytes").textContent = `Ahorro neto: ${formatBytes(kpis.total_saved_bytes)}`;
+
+      // KPI Card 3: Counts & Queue Progress Bar
+      const doneTotal = (kpis.completed_count || 0) + (kpis.skipped_count || 0);
+      const totalF = kpis.total_files || 0;
+      const queuePct = totalF > 0 ? ((doneTotal / totalF) * 100.0) : (state.is_finished ? 100 : 0);
+      document.getElementById("kpi-progress-counts").textContent = `${doneTotal} / ${totalF} (${queuePct.toFixed(1)}%)`;
+      const kpiBar = document.getElementById("kpi-queue-bar");
+      if (kpiBar) {
+        kpiBar.style.width = `${Math.min(100, Math.max(0, queuePct))}%`;
+      }
+      document.getElementById("kpi-queue-details").textContent = `${kpis.completed_count || 0} completados · ${kpis.failed_count || 0} errores · ${kpis.skipped_count || 0} omitidos`;
+
+      // KPI Card 4: Config
+      const cfg = state.config || {};
+      document.getElementById("kpi-config-summary").textContent = `CRF ${cfg.crf || 24} · ${cfg.preset || 'medium'} · ${cfg.encoder || 'libx265'}`;
+
+      // Active File Section
+      const cur = state.current_file;
+      if (cur) {
+        document.getElementById("active-filename").textContent = `${cur.name} (${cur.rel_path})`;
+        document.getElementById("active-stage-label").textContent = cur.status_label || `ETAPA ${cur.stage || 1}`;
+        const pct = Math.max(0, Math.min(100, Number(cur.progress_percent) || 0.0));
+        document.getElementById("active-progress-pct").textContent = `${pct.toFixed(1)}%`;
+        document.getElementById("active-eta").textContent = `ETA: ${cur.eta || '--:--'}`;
+        document.getElementById("metric-speed").textContent = cur.speed || "0.00x";
+        document.getElementById("metric-fps").textContent = cur.fps || "0";
+        document.getElementById("metric-bitrate").textContent = cur.bitrate || "0 kb/s";
+        document.getElementById("metric-duration").textContent = cur.duration_str || "00:00";
+        document.getElementById("metric-orig-size").textContent = formatBytes(cur.original_size);
+        updatePlateProgress(pct);
+      } else {
+        document.getElementById("active-filename").textContent = state.is_finished ? "Todos los videos han sido procesados." : "Ningún archivo en proceso.";
+        document.getElementById("active-stage-label").textContent = state.is_finished ? "FINALIZADO" : "QC: EN ESPERA";
+        const pct = state.is_finished ? 100.0 : 0.0;
+        document.getElementById("active-progress-pct").textContent = `${pct.toFixed(1)}%`;
+        document.getElementById("active-eta").textContent = state.is_finished ? "ETA: 00:00" : "ETA: --:--";
+        document.getElementById("metric-speed").textContent = "0.00x";
+        document.getElementById("metric-fps").textContent = "0";
+        document.getElementById("metric-bitrate").textContent = "0 kb/s";
+        document.getElementById("metric-duration").textContent = "00:00";
+        document.getElementById("metric-orig-size").textContent = "0.00 B";
+        updatePlateProgress(pct);
+      }
+
+      renderTable();
+    }
+
+    function renderTable() {
+      if (!globalState || !globalState.files) return;
+      const tbody = document.getElementById("queue-table-body");
+      const search = (document.getElementById("table-search").value || "").toLowerCase();
+      const filter = document.getElementById("table-filter").value;
+
+      const filtered = globalState.files.filter(f => {
+        const matchesSearch = f.name.toLowerCase().includes(search) || f.rel_path.toLowerCase().includes(search);
+        const matchesFilter = filter === "all" || f.status === filter;
+        return matchesSearch && matchesFilter;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-dim); padding: 2rem;">No se encontraron videos con ese filtro.</td></tr>`;
+        return;
+      }
+
+      const cur = globalState.current_file;
+
+      tbody.innerHTML = filtered.map((f, idx) => {
+        let badgeClass = "badge-queued";
+        if (f.status === "completed") badgeClass = "badge-completed";
+        if (f.status === "skipped") badgeClass = "badge-skipped";
+        if (f.status === "encoding") badgeClass = "badge-encoding";
+        if (f.status === "failed") badgeClass = "badge-failed";
+
+        let savedText = "--";
+        if (f.status === "completed" && f.compressed_size) {
+          const s = ((f.original_size - f.compressed_size) / f.original_size * 100.0).toFixed(1);
+          savedText = `-${s}%`;
+        }
+
+        let statusContent = `<span class="badge-status ${badgeClass}" title="${f.error_reason || ''}">${f.status_label || f.status}</span>`;
+        if (f.status === "encoding") {
+          const filePct = (cur && (cur.id === f.id || cur.rel_path === f.rel_path)) ? (cur.progress_percent || 0) : (f.progress_percent || 0);
+          statusContent = `
+            <div style="display: flex; flex-direction: column; gap: 4px; min-width: 110px;">
+              <span class="badge-status badge-encoding">Codificando ${filePct.toFixed(1)}%</span>
+              <div style="height: 4px; width: 100%; background: #0E1114; border-radius: 2px; overflow: hidden; border: 1px solid var(--border-subtle);">
+                <div style="height: 100%; width: ${filePct}%; background: var(--amber-main); transition: width 0.2s ease;"></div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <tr>
+            <td style="color: var(--text-dim);">${idx + 1}</td>
+            <td style="font-weight: 700; color: #FFF;">${f.name}</td>
+            <td style="color: var(--text-muted); font-size: 0.78rem;">${f.rel_path}</td>
+            <td style="color: var(--teal-main); text-transform: uppercase;">${f.codec || 'desconocido'}</td>
+            <td>${formatDuration(f.duration)}</td>
+            <td>${formatBytes(f.original_size)}</td>
+            <td style="color: ${f.compressed_size ? 'var(--amber-main)' : 'inherit'}">${formatBytes(f.compressed_size)}</td>
+            <td style="color: var(--success-text); font-weight: 700;">${savedText}</td>
+            <td>${statusContent}</td>
+            <td style="text-align: right;">
+              <button class="btn-preview" onclick="openPreview('${encodeURIComponent(f.rel_path)}', '${f.name}')">▶ Ver</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function sendControl(action) {
+      fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: action })
+      })
+      .then(res => res.json())
+      .then(data => {
+        console.log("Control:", data);
+        fetchStatus();
+      })
+      .catch(err => console.error("Error sending control:", err));
+    }
+
+    function exportData(format) {
+      window.location.href = `/api/export?format=${format}`;
+    }
+
+    function openPreview(encodedPath, title) {
+      const modal = document.getElementById("video-modal");
+      const video = document.getElementById("modal-video-player");
+      document.getElementById("modal-video-title").textContent = title;
+      video.src = `/api/video?path=${encodedPath}`;
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("video-modal");
+      const video = document.getElementById("modal-video-player");
+      video.pause();
+      video.src = "";
+      modal.classList.remove("open");
+    }
+
+    function fetchStatus() {
+      fetch("/api/status")
+        .then(res => res.json())
+        .then(data => renderDashboard(data))
+        .catch(err => console.error("Error polling status:", err));
+    }
+
+    // Connect Server-Sent Events (SSE) and fast polling interval
+    function setupEvents() {
+      try {
+        const evtSource = new EventSource("/api/events");
+        evtSource.onmessage = function(e) {
+          try {
+            const data = JSON.parse(e.data);
+            renderDashboard(data);
+          } catch (err) {
+            console.error("SSE parse error:", err);
+          }
+        };
+
+        evtSource.onerror = function() {
+          console.warn("SSE connection interrupted, relying on periodic fetch...");
+        };
+      } catch (e) {
+        console.warn("SSE unsupported or error:", e);
+      }
+
+      // Fast periodic poll ensures immediate UI update across all browsers
+      setInterval(fetchStatus, 500);
+    }
+
+    // Start
+    fetchStatus();
+    setupEvents();
+  </script>
+</body>
+</html>

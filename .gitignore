@@ -1,0 +1,46 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Logs
+*.log
+compressor.log
+
+# Temporary and compression working files
+*.tmp_compress.*
+_originals_backup/
+*.tmp
+
+# Video and Media files (Ignore all sample/raw video files)
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.wmv
+*.flv
+*.webm
+*.m4v
+
+# Local media folders
+/Originales/
+/HERO 6 BLACK 1/
+/videos/
+/media/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDEs & OS Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "video-compressor-hevc"
+version = "2.0.0"
+description = "Local-first automated video compressor to H.265/HEVC with a 5-step strict QA pipeline and real-time web dashboard."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+    { name = "tutecoach", email = "tute@example.com" }
+]
+keywords = ["video-compression", "hevc", "h265", "ffmpeg", "dashboard", "quality-control", "automation"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Video :: Conversion",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+
+[project.scripts]
+video-compressor = "compressor_app:main"
+
+[project.urls]
+Homepage = "https://github.com/tutecoach/video-compressor-hevc"
+Repository = "https://github.com/tutecoach/video-compressor-hevc"
+Issues = "https://github.com/tutecoach/video-compressor-hevc/issues"

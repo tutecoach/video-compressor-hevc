@@ -1,0 +1,4 @@
+# Core project runs entirely on Python standard library + FFmpeg binary
+# Development & Testing requirements
+pytest>=7.0.0
+pytest-cov>=4.0.0
