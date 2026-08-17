@@ -82,6 +82,54 @@ def is_video_hevc(codec_name):
         return False
     return str(codec_name).strip().lower() in {"hevc", "h265", "x265"}
 
+def get_bitrate_threshold(width, height):
+    """
+    Returns the maximum acceptable bitrate (in bps) for a given resolution.
+    Videos exceeding this threshold are candidates for recompression.
+    Thresholds: <=720p: 10 Mbps, <=1080p: 15 Mbps, <=4K: 25 Mbps, >4K: 35 Mbps
+    """
+    pixels = (width or 0) * (height or 0)
+    if pixels <= 0:
+        return 15_000_000  # Default to 1080p threshold if resolution unknown
+    if pixels <= 921_600:    # 1280x720 = 720p
+        return 10_000_000
+    if pixels <= 2_073_600:  # 1920x1080 = 1080p
+        return 15_000_000
+    if pixels <= 8_294_400:  # 3840x2160 = 4K
+        return 25_000_000
+    return 35_000_000        # >4K
+
+def get_resolution_label(width, height):
+    """Returns a human-readable resolution label."""
+    pixels = (width or 0) * (height or 0)
+    if pixels <= 0:
+        return "desconocida"
+    if pixels <= 921_600:
+        return "720p"
+    if pixels <= 2_073_600:
+        return "1080p"
+    if pixels <= 8_294_400:
+        return "4K"
+    return ">4K"
+
+def should_recompress_hevc(codec, bitrate_bps, width, height):
+    """
+    Determines if an HEVC video should be recompressed based on its bitrate
+    relative to its resolution threshold.
+    Returns: (should_recompress, reason_str, threshold_bps)
+    """
+    if not is_video_hevc(codec) or not bitrate_bps or bitrate_bps <= 0:
+        return False, "", 0
+    threshold = get_bitrate_threshold(width, height)
+    if bitrate_bps > threshold:
+        res_label = get_resolution_label(width, height)
+        br_mbps = bitrate_bps / 1_000_000
+        thr_mbps = threshold / 1_000_000
+        reason = f"Bitrate {br_mbps:.1f} Mbps > umbral {thr_mbps:.0f} Mbps ({res_label})"
+        return True, reason, threshold
+    return False, "", threshold
+
+
 def compute_kpis(files):
     total_files = len(files)
     completed_count = 0
@@ -244,7 +292,8 @@ class CompressorEngine:
                 "encoder": config["encoder"],
                 "dry_run": config.get("dry_run", False),
                 "backup_enabled": not config.get("no_backup", False),
-                "skip_hevc": not config.get("no_skip_hevc", False)
+                "skip_hevc": not config.get("no_skip_hevc", False),
+                "recompress_hevc_crf": 22
             },
             "status": "idle", # idle, running, paused, stopped, finished
             "status_label": "Listo para iniciar",
@@ -328,12 +377,18 @@ class CompressorEngine:
             codec = video_stream.get("codec_name", "unknown")
             width = video_stream.get("width", 0)
             height = video_stream.get("height", 0)
+            try:
+                bitrate = int(format_data.get("bit_rate", 0))
+            except (ValueError, TypeError):
+                bitrate = 0
+
             return {
                 "duration": duration,
                 "size": size,
                 "codec": codec,
                 "width": width,
-                "height": height
+                "height": height,
+                "bitrate": bitrate
             }
         except Exception as e:
             return {
@@ -342,6 +397,7 @@ class CompressorEngine:
                 "codec": "unknown",
                 "width": 0,
                 "height": 0,
+                "bitrate": 0,
                 "error": str(e)
             }
 
@@ -385,11 +441,16 @@ class CompressorEngine:
                     info = self.probe_video(full_path)
                     codec = info.get("codec", "unknown")
                     duration = info.get("duration", 0)
+                    bitrate_bps = info.get("bitrate", 0)
+                    vid_width = info.get("width", 0)
+                    vid_height = info.get("height", 0)
 
                     status = "queued"
                     status_label = "En cola"
                     comp_size = None
                     err_reason = ""
+                    recompress_reason = ""
+                    is_hevc_recompress = False
 
                     if rel_path in persisted_completed:
                         status = "completed"
@@ -403,9 +464,19 @@ class CompressorEngine:
                         status_label = "Error previo"
                         err_reason = persisted_failed.get(rel_path, "")
                     elif skip_hevc and is_video_hevc(codec):
-                        status = "skipped"
-                        status_label = "Omitido (Ya HEVC)"
-                        comp_size = size
+                        # Check if HEVC video has high bitrate and should be recompressed
+                        needs_recompress, reason, threshold = should_recompress_hevc(
+                            codec, bitrate_bps, vid_width, vid_height
+                        )
+                        if needs_recompress:
+                            status = "queued"
+                            status_label = "HEVC Optimización"
+                            recompress_reason = reason
+                            is_hevc_recompress = True
+                        else:
+                            status = "skipped"
+                            status_label = "Omitido (Ya HEVC)"
+                            comp_size = size
 
                     file_entries.append({
                         "id": len(file_entries) + 1,
@@ -416,8 +487,11 @@ class CompressorEngine:
                         "compressed_size": comp_size,
                         "codec": codec,
                         "duration": duration,
-                        "width": info.get("width", 0),
-                        "height": info.get("height", 0),
+                        "width": vid_width,
+                        "height": vid_height,
+                        "bitrate_bps": bitrate_bps,
+                        "recompress_reason": recompress_reason,
+                        "is_hevc_recompress": is_hevc_recompress,
                         "status": status,
                         "status_label": status_label,
                         "progress_percent": 0.0,
@@ -585,8 +659,14 @@ class CompressorEngine:
 
         # Build FFmpeg command
         encoder = self.config.get("encoder", "libx265")
-        crf = str(self.config.get("crf", 24))
         preset = self.config.get("preset", "medium")
+
+        # Use more conservative CRF for HEVC→HEVC recompression to protect quality
+        is_hevc_recompress = file_info.get("is_hevc_recompress", False)
+        if is_hevc_recompress:
+            crf = str(self.app_state["config"].get("recompress_hevc_crf", 22))
+        else:
+            crf = str(self.config.get("crf", 24))
 
         cmd = [
             "ffmpeg", "-nostdin", "-y",
@@ -614,7 +694,9 @@ class CompressorEngine:
         ])
 
         start_time = time.time()
-        self.log(f"Iniciando compresión de {rel_path} con {encoder} (CRF {crf})")
+        recompress_label = " [HEVC Recompresión]" if is_hevc_recompress else ""
+        reason_log = f" ({file_info.get('recompress_reason', '')})" if is_hevc_recompress else ""
+        self.log(f"Iniciando compresión de {rel_path} con {encoder} (CRF {crf}){recompress_label}{reason_log}")
 
         try:
             self.current_process = subprocess.Popen(
@@ -781,7 +863,13 @@ class CompressorEngine:
                             self.app_state["current_file"]["status_label"] = "Paso 5: Respaldo y reemplazo atómico"
 
                     tmp_size = os.path.getsize(tmp_path)
-                    if tmp_size < orig_size:
+
+                    # For HEVC→HEVC recompression, require minimum 15% savings
+                    is_hevc_recompress = file_info.get("is_hevc_recompress", False)
+                    min_savings_pct = 15.0 if is_hevc_recompress else 0.0
+                    savings_pct = ((orig_size - tmp_size) / orig_size * 100.0) if orig_size > 0 else 0.0
+
+                    if tmp_size < orig_size and savings_pct >= min_savings_pct:
                         # Backup original file if backup enabled
                         backup_enabled = not self.config.get("no_backup", False)
                         backup_target = os.path.join(self.backup_dir, rel_path)
@@ -809,6 +897,13 @@ class CompressorEngine:
                                     except Exception:
                                         pass
                                 fail_reason = f"Fallo en reemplazo atómico: {e}"
+                    elif is_hevc_recompress and savings_pct < min_savings_pct:
+                        skip_label = f"Omitido (Ahorro {savings_pct:.1f}% < 15% mínimo)"
+                        self.log(f"Recompresión HEVC descartada para {rel_path}: ahorro {savings_pct:.1f}% insuficiente (mínimo 15%)")
+                        with self.lock:
+                            file_info["status"] = "skipped"
+                            file_info["status_label"] = skip_label
+                            file_info["compressed_size"] = orig_size
                     else:
                         fail_reason = f"Sin ganancia real: nuevo tamaño ({format_bytes(tmp_size)}) >= original ({format_bytes(orig_size)})."
                         with self.lock:
